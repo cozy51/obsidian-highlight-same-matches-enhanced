@@ -72,48 +72,48 @@ function select(element) {
     await instance.onload();
 
     select(contentEl.querySelector('.cm-line'));
-    await count(5);
-    assert.equal(registry.get('hsm-enhanced-match').size, 4);
+    await count(4);
+    assert.equal(registry.has('hsm-enhanced-selected'), false);
     select(contentEl.querySelector('tbody td:nth-child(2)'));
-    await count(5);
+    await count(4);
 
     const cell = contentEl.querySelector('tbody td:nth-child(2)');
     cell.innerHTML = `<div class="table-cell-wrapper" style="display: none">${part}</div>
       <div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content" contenteditable="true"><div class="cm-line">${part}</div></div></div></div>`;
     select(cell.querySelector('.cm-line'));
     editorUpdate({ view: { dom: cell.querySelector('.cm-editor'), hasFocus: true }, selectionSet: true });
-    await count(5);
+    await count(4);
 
     const extra = document.createElement('tr');
     extra.innerHTML = `<td>追加</td><td>${part}</td><td>遅延描画</td>`;
     contentEl.querySelector('tbody').append(extra);
-    await count(6);
-    extra.remove();
     await count(5);
+    extra.remove();
+    await count(4);
 
     const manyRows = document.createElement('tbody');
     manyRows.innerHTML = Array.from({ length: 1500 }, (_, index) =>
       row(index, index % 100 === 0 ? part : 'HJ1TA03741', 'ASSY Sensor')).join('');
     contentEl.querySelector('table').append(manyRows);
-    await count(20);
+    await count(19);
     manyRows.remove();
-    await count(5);
+    await count(4);
 
     const paragraph = contentEl.querySelector('.cm-line');
     select(paragraph);
     await instance.change('tables', false);
-    await count(2);
+    await count(1);
     await instance.change('tables', true);
-    await count(5);
+    await count(4);
     window.getSelection().removeAllRanges();
     await count(0);
 
     contentEl.querySelector('.cm-content').innerHTML =
       `<div class="cm-line">${part}</div><div class="cm-line HyperMD-table-row">| ${part} |</div>`;
     select(contentEl.querySelector('.cm-line'));
-    await count(2);
-    await instance.change('tables', false);
     await count(1);
+    await instance.change('tables', false);
+    await count(0);
     await instance.change('tables', true);
 
     mode = 'preview';
@@ -121,25 +121,31 @@ function select(element) {
       <p>別${part}部品</p>${table}</div>`;
     events.get('layout-change')();
     select(contentEl.querySelector('p'));
-    await count(4);
+    await count(3);
     await instance.change('caseSensitive', false);
-    await count(5);
+    await count(4);
     await instance.change('wholeWord', false);
-    await count(6);
+    await count(5);
     await instance.change('reading', false);
     await count(0);
     await instance.change('reading', true);
-    await count(6);
+    await count(5);
 
     contentEl.querySelector('.markdown-preview-sizer').innerHTML = '<p>部品(甲)+</p><p>部品(甲)+</p>';
     select(contentEl.querySelector('p'));
-    await count(2, '部品(甲)+');
+    await count(1, '部品(甲)+');
+
+    contentEl.querySelector('.markdown-preview-sizer').innerHTML = '<p>単独の文字列</p><p>別の段落</p>';
+    select(contentEl.querySelector('p'));
+    await count(0);
+    assert.equal(registry.size, 0);
+    contentEl.querySelector('.markdown-preview-sizer').innerHTML = '<p>部品(甲)+</p><p>部品(甲)+</p>';
 
     view.file = { path: '別ノート.md' };
     events.get('file-open')();
     assert.equal(registry.size, 0);
     select(contentEl.querySelector('p'));
-    await count(2, '部品(甲)+');
+    await count(1, '部品(甲)+');
     instance.onunload();
     assert.equal(registry.size, 0);
     assert.equal(contentEl.querySelector('.hsm-enhanced-surface'), null);
