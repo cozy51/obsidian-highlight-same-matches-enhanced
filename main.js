@@ -154,7 +154,6 @@ var defaults = {
 };
 var surfaceClass = "hsm-enhanced-surface";
 var matchKey = "hsm-enhanced-match";
-var selectedKey = "hsm-enhanced-selected";
 function getSurface(view) {
   const selector = view.getMode() === "preview" ? ".markdown-preview-sizer" : ".markdown-source-view .cm-content";
   return view.contentEl.querySelector(selector);
@@ -247,7 +246,6 @@ var EnhancedMatches = class extends import_obsidian.Plugin {
   }
   clearHighlights() {
     this.owner?.CSS.highlights.delete(matchKey);
-    this.owner?.CSS.highlights.delete(selectedKey);
   }
   resetSurface() {
     this.surface?.classList.remove(surfaceClass);
@@ -306,8 +304,6 @@ var EnhancedMatches = class extends import_obsidian.Plugin {
     this.index ??= collectText(surface, this.settings.tables);
     const find = createMatcher(query, this.settings);
     const matches = new owner.Highlight();
-    const selected = new owner.Highlight(selectedRange.cloneRange());
-    selected.priority = 1;
     for (const run of this.index) {
       for (const [start, end] of find(run.text)) {
         const match = rangeFor(run, start, end);
@@ -315,8 +311,11 @@ var EnhancedMatches = class extends import_obsidian.Plugin {
         matches.add(match);
       }
     }
+    if (matches.size === 0) {
+      this.clearHighlights();
+      return;
+    }
     owner.CSS.highlights.set(matchKey, matches);
-    owner.CSS.highlights.set(selectedKey, selected);
   }
 };
 var EnhancedSettings = class extends import_obsidian.PluginSettingTab {

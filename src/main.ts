@@ -25,7 +25,6 @@ const defaults: Preferences = {
 
 const surfaceClass = 'hsm-enhanced-surface';
 const matchKey = 'hsm-enhanced-match';
-const selectedKey = 'hsm-enhanced-selected';
 
 function getSurface(view: MarkdownView): HTMLElement | null {
   const selector = view.getMode() === 'preview'
@@ -127,7 +126,6 @@ export default class EnhancedMatches extends Plugin {
 
   private clearHighlights() {
     this.owner?.CSS.highlights.delete(matchKey);
-    this.owner?.CSS.highlights.delete(selectedKey);
   }
 
   private resetSurface() {
@@ -193,8 +191,6 @@ export default class EnhancedMatches extends Plugin {
     this.index ??= collectText(surface, this.settings.tables);
     const find = createMatcher(query, this.settings);
     const matches = new owner.Highlight();
-    const selected = new owner.Highlight(selectedRange.cloneRange());
-    selected.priority = 1;
     for (const run of this.index) {
       for (const [start, end] of find(run.text)) {
         const match = rangeFor(run, start, end);
@@ -203,8 +199,11 @@ export default class EnhancedMatches extends Plugin {
         matches.add(match);
       }
     }
+    if (matches.size === 0) {
+      this.clearHighlights();
+      return;
+    }
     owner.CSS.highlights.set(matchKey, matches);
-    owner.CSS.highlights.set(selectedKey, selected);
   }
 }
 
