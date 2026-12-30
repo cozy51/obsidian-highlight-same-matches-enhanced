@@ -1,0 +1,60 @@
+name: Release
+
+# mainのmanifest.jsonのバージョンに対応するリリースが無ければ作成する。
+# BRATはこのリリースに添付されたファイルを使ってインストール・更新する。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: バージョンを確認
+        id: version
+        run: |
+          version=$(jq -er .version manifest.json)
+          if [ "$version" != "$(jq -er .version package.json)" ]; then
+            echo "::error::manifest.jsonとpackage.jsonのバージョンが一致していません"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -Fxq -- "$version" <<< "$tags"; then
+            echo "::notice::$version はリリース済みのため何もしません"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v6
+        if: steps.version.outputs.needed == 'true'
+        with:
+          node-version: 24
+
+      - name: ビルドとテスト
+        if: steps.version.outputs.needed == 'true'
+        run: |
+          npm ci
+          npm test
+
+      # BRATが認識できるよう、タグ名は「v」を付けずmanifest.jsonと同じにする
+      - name: リリースを作成
+        if: steps.version.outputs.needed == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" main.js manifest.json styles.css \
+            --target "$GITHUB_SHA" --title "$VERSION" --generate-notes
