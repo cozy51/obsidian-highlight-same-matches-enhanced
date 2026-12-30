@@ -1,10 +1,22 @@
-# Highlight Same Matches Enhanced 1.0.0
+# Highlight Same Matches Enhanced
 
 Obsidianで選択した文字列と同じ文字列を、開いているノートの本文とMarkdownの表で強調表示します。ライブプレビュー、ソースモード、閲覧モードに対応する設計です。
 
 ## インストール
 
-1. ZIPを展開し、`highlight-same-matches-enhanced` フォルダを保管庫の `.obsidian/plugins/` にコピーします。フォルダの直下に `main.js`、`manifest.json`、`styles.css` があることを確認してください。
+### BRATを使う（自動更新に対応）
+
+1. コミュニティプラグインの **BRAT**（Obsidian42 - BRAT）をインストールして有効にします。
+2. コマンドパレットから **BRAT: Add a beta plugin for testing** を実行し、`https://github.com/cozy51/obsidian-highlight-same-matches-enhanced` を入力します。バージョンは **Latest version** を選びます。
+3. **設定 → コミュニティプラグイン**で、従来の **Highlight Same Matches** を無効にしてから **Highlight Same Matches Enhanced** を有効にします。
+
+以降は、コマンド **BRAT: Check for updates to all beta plugins and UPDATE** で更新できます。BRATの設定で起動時の自動更新を有効にすることもできます。特定のバージョンを選んで追加した場合は、そのバージョンに固定され、更新されません。
+
+手動でインストール済みの場合も、同じ手順で追加すればBRATで更新できるようになります。
+
+### 手動で入れる
+
+1. [リリースページ](https://github.com/cozy51/obsidian-highlight-same-matches-enhanced/releases/latest)から `main.js`、`manifest.json`、`styles.css` をダウンロードし、保管庫の `.obsidian/plugins/highlight-same-matches-enhanced/` に置きます。
 2. Obsidianを再起動します。
 3. **設定 → コミュニティプラグイン**で、従来の **Highlight Same Matches** を無効にしてから **Highlight Same Matches Enhanced** を有効にします。
 
@@ -47,7 +59,7 @@ Z067715030
 
 ## ビルドと検証
 
-GitHubリポジトリは [cozy51/highlight-same-matches-enhanced](https://github.com/cozy51/highlight-same-matches-enhanced) です。Node.js 24で確認しました。
+GitHubリポジトリは [cozy51/obsidian-highlight-same-matches-enhanced](https://github.com/cozy51/obsidian-highlight-same-matches-enhanced) です。Node.js 24で確認しました。
 
 ~~~sh
 npm ci
@@ -56,6 +68,13 @@ npm test
 ~~~
 
 `npm run build` は型を検査して `main.js` を生成します。`npm test` はビルド後に、Obsidianの表示構造を模したDOMで、本文・表セルの双方からの5箇所一致、編集中のセルの重複回避、遅延表示された行、設定切り替え、選択解除、ノート切り替えと無効化を検証します。DOMテストではObsidian API、CodeMirrorの更新通知、CSS Custom Highlightの登録機能を模擬しています。
+
+## リリース
+
+1. `npm version patch --no-git-tag-version` で `package.json` と `package-lock.json` のバージョンを上げ、`manifest.json` の `version` も同じ値にします。
+2. `main` にマージすると、GitHub Actionsがビルドとテストを行い、`main.js`、`manifest.json`、`styles.css` を添付したリリースを作成します。タグ名は `manifest.json` のバージョンと同じです（`v` は付けません）。
+
+バージョンを上げずにマージした場合、リリースは作成されず、BRATにも更新は配信されません。
 
 ## 実装と既知の制約
 
